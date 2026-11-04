@@ -1069,6 +1069,14 @@ void RhoTranslator::TranslateCall(AstNodePtr node) {
                 AppendDirectOperation(Operation::ArraySlice);
                 return;
             }
+
+            // Any other name is a method reflected by the object's C++ class:
+            // push the arguments, then the object and the method name.
+            for (auto const &arg : callArgs) TranslateNode(arg);
+            TranslateNode(objectNode);
+            Append(reg_->New<String>(memberName));
+            AppendDirectOperation(Operation::CppMethodCall);
+            return;
         }
     }
 
