@@ -86,19 +86,23 @@ void RhoTranslator::TranslateToken(AstNodePtr node) {
             return;
 
         case RhoTokenEnumType::DivAssign:
-            TranslateBinaryOp(node, Operation::DivEquals);
+            TranslateCompoundAssign(node, Operation::Divide);
             return;
 
         case RhoTokenEnumType::MulAssign:
-            TranslateBinaryOp(node, Operation::MulEquals);
+            TranslateCompoundAssign(node, Operation::Multiply);
             return;
 
         case RhoTokenEnumType::MinusAssign:
-            TranslateBinaryOp(node, Operation::MinusEquals);
+            TranslateCompoundAssign(node, Operation::Minus);
             return;
 
         case RhoTokenEnumType::PlusAssign:
-            TranslateBinaryOp(node, Operation::PlusEquals);
+            TranslateCompoundAssign(node, Operation::Plus);
+            return;
+
+        case RhoTokenEnumType::ModAssign:
+            TranslateCompoundAssign(node, Operation::Modulo);
             return;
 
         case RhoTokenEnumType::Assign:
@@ -171,11 +175,11 @@ void RhoTranslator::TranslateToken(AstNodePtr node) {
             return;
 
         case RhoTokenEnumType::Or:
-            TranslateBinaryOp(node, Operation::LogicalOr);
+            TranslateShortCircuit(node, /*isAnd*/ false);
             return;
 
         case RhoTokenEnumType::And:
-            TranslateBinaryOp(node, Operation::LogicalAnd);
+            TranslateShortCircuit(node, /*isAnd*/ true);
             return;
 
         case RhoTokenEnumType::Question: {
@@ -266,7 +270,7 @@ void RhoTranslator::TranslateToken(AstNodePtr node) {
         case RhoTokenEnumType::String: {
             KAI_TRACE() << std::format("Translating String: {}", node->Text());
             // Create a properly typed string
-            auto strObj = reg_->New<String>(String(node->Text()));
+            auto strObj = reg_->New<String>(String(LexerBase::Unescape(node->Text())));
 
             // Append the string directly
             Append(strObj);
@@ -572,7 +576,7 @@ void RhoTranslator::TranslateMap(AstNodePtr node) {
             keyNode->GetToken().type == TokenEnum::String) {
             // Push the string key
             auto keyText = keyNode->GetTokenText();
-            Append(reg_->New<String>(keyText));
+            Append(reg_->New<String>(String(LexerBase::Unescape(String(keyText).StdString()))));
         } else {
             // For complex keys, translate the expression
             TranslateNode(keyNode);
@@ -761,7 +765,7 @@ void RhoTranslator::TranslatePiBlock(AstNodePtr node) {
                 AppendNew(std::stof(tokenNode->Text()));
                 break;
             case RhoTokenEnumType::String:
-                AppendNew(String(tokenNode->Text()));
+                AppendNew(String(LexerBase::Unescape(tokenNode->Text())));
                 break;
             case RhoTokenEnumType::True:
                 AppendNew(true);
@@ -886,22 +890,62 @@ void RhoTranslator::TranslateBinaryOp(AstNodePtr node, Operation::Type op) {
     // the operation, letting the executor handle the actual computation
     // at runtime.
 
-    // Special handling for assignment operations - they need identifier names,
-    // not values
-    if (op == Operation::Store || op == Operation::PlusEquals ||
-        op == Operation::MinusEquals || op == Operation::MulEquals ||
-        op == Operation::DivEquals) {
-        // For assignment operations: identifier = value (or +=, -=, etc.)
-        // Stack needs: [value, identifier] for Store/assignment operations
+    // Assignment: the parser makes Assign [value, target]. The value is
+    // translated first, then stored; compound assignment shares StoreInto.
+    if (op == Operation::Store) {
+        TranslateNode(node->GetChild(0));
+        StoreInto(node->GetChild(1));
+        return;
+    }
 
-        // The parser creates: Assign [value, identifier]
-        // So child0 is the value and child1 is the identifier
-        auto valueNode = node->GetChild(0);
-        auto identNode = node->GetChild(1);
+    // Translate the left operand
+    TranslateNode(node->GetChild(0));
 
-        // Translate the value first
-        TranslateNode(valueNode);
+    // Translate the right operand
+    TranslateNode(node->GetChild(1));
 
+    // Add the operation directly to the current continuation
+    AppendDirectOperation(op);
+
+    KAI_TRACE() << "Binary operation successfully translated in linear stream";
+}
+
+void RhoTranslator::TranslateCompoundAssign(AstNodePtr node, Operation::Type op) {
+    const auto value = node->GetChild(0);
+    const auto target = node->GetChild(1);
+    TranslateNode(target);  // its current value
+    TranslateNode(value);
+    {
+        const auto at = At(node->GetToken());
+        AppendDirectOperation(op);
+    }
+    StoreInto(target);
+}
+
+void RhoTranslator::TranslateShortCircuit(AstNodePtr node, bool isAnd) {
+    TranslateNode(node->GetChild(0));
+
+    PushNew();
+    if (isAnd)
+        TranslateNode(node->GetChild(1));
+    else
+        AppendNew(true);
+    auto thenCont = Pop();
+
+    PushNew();
+    if (isAnd)
+        AppendNew(false);
+    else
+        TranslateNode(node->GetChild(1));
+    auto elseCont = Pop();
+
+    Append(thenCont);
+    Append(elseCont);
+    AppendDirectOperation(Operation::IfElse);
+}
+
+void RhoTranslator::StoreInto(AstNodePtr identNode) {
+    {
         // Check if the left side is an array indexing operation
         if (identNode->GetType() == AstNodeEnum::IndexOp) {
             // Special handling for array element assignment: arr[index] = value
@@ -991,20 +1035,9 @@ void RhoTranslator::TranslateBinaryOp(AstNodePtr node, Operation::Type op) {
             // normally
             TranslateNode(identNode);
         }
-    } else {
-        // For other operations, use standard left-to-right order
-
-        // Translate the left operand
-        TranslateNode(node->GetChild(0));
-
-        // Translate the right operand
-        TranslateNode(node->GetChild(1));
     }
 
-    // Add the operation directly to the current continuation
-    AppendDirectOperation(op);
-
-    KAI_TRACE() << "Binary operation successfully translated in linear stream";
+    AppendDirectOperation(Operation::Store);
 }
 
 void RhoTranslator::TranslateCall(AstNodePtr node) {

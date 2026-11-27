@@ -123,7 +123,7 @@ void PiTranslator::TranslateNode(AstNodePtr node) {
                     }
                     // Handle other literal types as needed
                     else if (ch->GetToken().type == PiTokenEnumType::String) {
-                        String value = ch->GetToken().Text();
+                        String value = LexerBase::Unescape(ch->GetToken().Text());
                         array.Append(reg_->New<String>(value));
                     } else if (ch->GetToken().type == PiTokenEnumType::Bool) {
                         bool value =
@@ -241,7 +241,7 @@ void PiTranslator::TranslateNode(AstNodePtr node) {
 void PiTranslator::AppendTokenised(const TokenNode &tok) {
     switch (tok.type) {
         case PiTokenEnumType::String:
-            AppendNew(String(tok.Text()));
+            AppendNew(String(LexerBase::Unescape(tok.Text())));
             break;
 
         case PiTokenEnumType::QuotedIdent: {

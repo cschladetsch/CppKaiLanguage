@@ -54,6 +54,14 @@ class RhoTranslator : public TranslatorBase<RhoParser> {
     void TranslateFunction(AstNodePtr node);
     void TranslateBlock(AstNodePtr node);
     void TranslateBinaryOp(AstNodePtr node, Operation::Type op);
+    // Stores the value on top of the stack into `target`: a name, xs[i] or
+    // obj.m.
+    void StoreInto(AstNodePtr target);
+    // target op= value, as target = target op value.
+    void TranslateCompoundAssign(AstNodePtr node, Operation::Type op);
+    // a && b as a ? b : false, and a || b as a ? true : b, so the right side
+    // runs only when it decides the result.
+    void TranslateShortCircuit(AstNodePtr node, bool isAnd);
     void TranslateCall(AstNodePtr node);
     void TranslatePathname(AstNodePtr node);
     void TranslateIndex(AstNodePtr node);

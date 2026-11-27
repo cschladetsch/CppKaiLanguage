@@ -91,11 +91,21 @@ is_valid = true
 // Multiple assignments
 a = b = c = 0
 
-// Compound assignments
+// Compound assignments: count op= e is count = count op e
 count += 5
 count -= 3
 count *= 2
 count /= 4
+count %= 3
+xs[0] += 1        // on elements too
+name += "!"       // and strings
+
+// && and || stop as soon as the result is known
+ok = xs.size() > 0 && xs[0] == 1    // no index if xs is empty
+
+// Strings take escapes: \n \t \r \0 \\ \" \'
+s = "line one\nline two"
+t = 'it\'s'
 ```
 
 ### Control Structures
