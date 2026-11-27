@@ -658,21 +658,7 @@ bool RhoParser::Factor() {
         Expect(TokenType::CloseSquareBracket);
         Push(list);
 
-        // A literal takes methods, `[1, 2].at(0)`, but not an index straight
-        // after it: `[1, 2][0]` reads as two lists.
-        if (Try(TokenType::OpenSquareBracket))
-            return CreateError("A list literal cannot be indexed with [ ]; use .at(i)");
-        while (!failed && Try(TokenType::Dot)) {
-            ParseGetMember();
-            while (!failed && (Try(TokenType::OpenParan) || Try(TokenType::OpenSquareBracket))) {
-                if (Try(TokenType::OpenParan))
-                    ParseMethodCall();
-                else
-                    ParseIndexOp();
-            }
-        }
-
-        return !failed;
+        return ParseLiteralPostfix("A list literal");
     }
 
     if (Try(TokenType::OpenBrace)) {
@@ -757,9 +743,14 @@ bool RhoParser::Factor() {
         return true;
     }
 
+    if (Try(TokenType::String)) {
+        PushConsume();
+        return ParseLiteralPostfix("A string literal");
+    }
+
     if (Try(TokenType::Int) || Try(TokenType::Float) ||
-        Try(TokenType::String) || Try(TokenType::True) ||
-        Try(TokenType::False) || Try(TokenType::ShellCommand))
+        Try(TokenType::True) || Try(TokenType::False) ||
+        Try(TokenType::ShellCommand))
         return PushConsume();
 
     if (Try(TokenType::Self)) return PushConsume();
@@ -999,6 +990,23 @@ bool RhoParser::IfCondition(AstNodePtr block) {
     // Semicolons are optional in Rho
 
     return block->Add(cond);
+}
+
+bool RhoParser::ParseLiteralPostfix(const char *what) {
+    // A literal takes methods, `[1, 2].at(0)` or `"ab".size()`, but not an
+    // index straight after it: `[1, 2][0]` reads as two lists.
+    if (Try(TokenType::OpenSquareBracket))
+        return CreateError((std::string(what) + " cannot be indexed with [ ]; use .at(i)").c_str());
+    while (!failed && Try(TokenType::Dot)) {
+        ParseGetMember();
+        while (!failed && (Try(TokenType::OpenParan) || Try(TokenType::OpenSquareBracket))) {
+            if (Try(TokenType::OpenParan))
+                ParseMethodCall();
+            else
+                ParseIndexOp();
+        }
+    }
+    return !failed;
 }
 
 bool RhoParser::ParseIndexOp() {

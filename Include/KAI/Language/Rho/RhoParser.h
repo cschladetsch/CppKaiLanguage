@@ -54,6 +54,9 @@ class RhoParser : public ParserCommon<RhoLexer, RhoAstNodeEnumType> {
     bool ForLoop(AstNodePtr);
     bool ForEachLoop(AstNodePtr);
     bool ParseIndexOp();
+    // Methods after a list or string literal; `what` names it in the error
+    // for `[ ]` straight after it.
+    bool ParseLiteralPostfix(const char *what);
     bool Assignment(AstNodePtr);
     bool FunctionDefinition(AstNodePtr);
 

@@ -138,11 +138,18 @@ xs.size()        // 4
 xs.slice(1, 3)   // [25, 30]
 
 [10, 20].at(0)   // 10: a literal takes methods
+
+s = "hello"
+s[1]             // "e"
+s.at(4)          // "o"
+"hello".at(0)    // "h"
+"hello".size()   // 5
 ```
 
-`[ ]` must follow a name or a call, not a list literal: `[10, 20][0]` reads
-as two lists, so it is an error that suggests `.at(i)`. `.at` also works on
-strings and maps, and raises the same errors as `[ ]`.
+`[ ]` must follow a name or a call, not a list or string literal:
+`[10, 20][0]` reads as two lists, so it is an error that suggests `.at(i)`,
+and `"ab"[0]` is rejected the same way. `.at` also works on maps, and raises
+the same errors as `[ ]`.
 
 ### Errors
 

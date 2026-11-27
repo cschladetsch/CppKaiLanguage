@@ -152,6 +152,16 @@ over         // Copy second to top: [1, 2, 3, 2]
 'answer @        // Retrieve value of 'answer'
 ```
 
+### Indexing
+```pi
+"hello" 1 at     // "e"
+[10 20 30] 1 at  // 20
+```
+
+`at` takes the container and then the index. An index outside
+`0 .. size - 1`, or one that is not an int, is a runtime error at the `at`,
+as with `[ ]` in Rho: `Index out of range: index=9, size=5`.
+
 ### Continuations
 ```pi
 { 2 3 + }        // Create continuation (code block)

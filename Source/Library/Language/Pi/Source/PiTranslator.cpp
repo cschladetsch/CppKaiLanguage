@@ -78,11 +78,11 @@ void PiTranslator::TranslateNode(AstNodePtr node) {
         case PiAstNodeEnumType::Array: {
             // Debug print for array node
             if (node->GetToken().type != PiTokenEnumType::None) {
-                std::cout << "Array node with token: "
-                          << node->GetToken().Text() << std::endl;
+                KAI_TRACE() << "Array node with token: "
+                          << node->GetToken().Text();
             } else {
-                std::cout << "Array node with children: "
-                          << node->GetChildren().size() << std::endl;
+                KAI_TRACE() << "Array node with children: "
+                          << node->GetChildren().size();
             }
 
             // For empty array, create it directly
@@ -432,8 +432,7 @@ void PiTranslator::AppendTokenised(const TokenNode &tok) {
 
         case PiTokenEnumType::Size: {
             // Debug print for size operation
-            std::cout << "Size operation detected, stack size: " << stack_.size()
-                      << std::endl;
+            KAI_TRACE() << "Size operation detected, stack size: " << stack_.size();
 
             // Special case for "[] size" - directly push 0
             if (stack_.size() > 0) {
@@ -444,9 +443,8 @@ void PiTranslator::AppendTokenised(const TokenNode &tok) {
                         // Check if it's an empty array
                         if (firstItem.IsType<Array>() &&
                             Deref<Array>(firstItem).Size() == 0) {
-                            std::cout
-                                << "Empty array detected, pushing 0 directly"
-                                << std::endl;
+                            KAI_TRACE()
+                                << "Empty array detected, pushing 0 directly";
                             // Replace the array with integer 0
                             Pointer<Array> newCode = reg_->New<Array>();
                             newCode->Append(reg_->New<int>(0));
@@ -463,8 +461,7 @@ void PiTranslator::AppendTokenised(const TokenNode &tok) {
                         if (lastItem.IsType<Array>()) {
                             // Get the array directly
                             Array &array = Deref<Array>(lastItem);
-                            std::cout << "Array found, size: " << array.Size()
-                                      << std::endl;
+                            KAI_TRACE() << "Array found, size: " << array.Size();
 
                             // Create a new code array without the array
                             Pointer<Array> newCode = reg_->New<Array>();
@@ -485,14 +482,14 @@ void PiTranslator::AppendTokenised(const TokenNode &tok) {
             }
 
             // For all other cases, use the Size operation
-            std::cout << "Using regular Size operation" << std::endl;
+            KAI_TRACE() << "Using regular Size operation";
             AppendOp(Operation::Size);
             break;
         }
 
         case PiTokenEnumType::ToArray:
             // Debug print
-            std::cout << "ToArray operation detected" << std::endl;
+            KAI_TRACE() << "ToArray operation detected";
 
             // Our improved Executor.ToArray implementation properly handles
             // empty arrays and array creation from stack elements
