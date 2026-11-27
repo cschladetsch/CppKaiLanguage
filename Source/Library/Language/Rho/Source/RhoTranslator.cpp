@@ -930,8 +930,12 @@ void RhoTranslator::TranslateBinaryOp(AstNodePtr node, Operation::Type op) {
             AppendDirectOperation(
                 Operation::Rot);  // Now: [array, index, value]
 
-            // Apply SetChild operation
-            AppendDirectOperation(Operation::SetChild);
+            // Apply SetChild operation, at the '[' so a bad index is
+            // reported there.
+            {
+                const auto at = At(identNode->GetToken());
+                AppendDirectOperation(Operation::SetChild);
+            }
 
             // SetChild leaves the modified array on the stack. An assignment
             // is a statement and a plain Store leaves nothing, so drop it;

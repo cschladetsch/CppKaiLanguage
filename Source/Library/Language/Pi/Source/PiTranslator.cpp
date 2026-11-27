@@ -71,6 +71,9 @@ void PiTranslator::TranslateNode(AstNodePtr node) {
         return;
     }
 
+    // Code appended for this node is recorded at its token's position.
+    const auto at = At(node->GetToken());
+
     switch (node->GetType()) {
         case PiAstNodeEnumType::Array: {
             // Debug print for array node
@@ -211,6 +214,7 @@ void PiTranslator::TranslateNode(AstNodePtr node) {
             if (innerCont->GetCode().Exists()) {
                 for (int i = 0; i < innerCont->GetCode()->Size(); ++i) {
                     code->Append(innerCont->GetCode()->At(i));
+                    RecordLast(code, PositionOf(innerCont->GetCode(), i));
                 }
             }
 
@@ -468,6 +472,7 @@ void PiTranslator::AppendTokenised(const TokenNode &tok) {
                             for (int i = 0; i < cont->GetCode()->Size() - 1;
                                  i++) {
                                 newCode->Append(cont->GetCode()->At(i));
+                                RecordLast(newCode, PositionOf(cont->GetCode(), i));
                             }
                             // Add the size instead
                             newCode->Append(reg_->New<int>(array.Size()));
@@ -668,6 +673,7 @@ void PiTranslator::AppendDirectOperation(Pointer<Array> code,
                                          Operation::Type opType) {
     Object op = reg_->New<Operation>(opType);
     code->Append(op);
+    RecordLast(code);
 }
 
 KAI_END

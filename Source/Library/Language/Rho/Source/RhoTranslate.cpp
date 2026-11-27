@@ -20,6 +20,9 @@ void RhoTranslator::TranslateNode(AstNodePtr node) {
         return;
     }
 
+    // Code appended for this node is recorded at its token's position.
+    const auto at = At(node->GetToken());
+
     KAI_TRACE() << "Processing node: " << node->ToString();
 
     // Only handle the minimal necessary cases for the basic functionality
@@ -217,6 +220,7 @@ Pointer<Continuation> RhoTranslator::Translate(const char* text, Structure st) {
     if (text == nullptr || text[0] == 0) {
         return Object();
     }
+    BeginSource(text);
 
     auto lex = std::make_shared<RhoLexer>(text, *reg_);
     lex->Process();
@@ -240,7 +244,9 @@ Pointer<Continuation> RhoTranslator::Translate(const char* text, Structure st) {
 
     if (stack_.empty()) KAI_THROW_0(EmptyStack);
 
-    return Pop();
+    auto cont = Pop();
+    if (!failed) PublishSourceMaps();
+    return cont;
 }
 
 KAI_END

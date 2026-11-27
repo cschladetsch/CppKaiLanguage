@@ -984,8 +984,8 @@ bool RhoParser::IfCondition(AstNodePtr block) {
 }
 
 bool RhoParser::ParseIndexOp() {
-    Consume();
-    auto index = NewNode(NodeType::IndexOp);
+    // The node keeps the '[' token, so a failed index is reported there.
+    auto index = NewNode(NodeType::IndexOp, Consume());
     index->Add(Pop());
     if (!Expression()) {
         return CreateError("Index what?");

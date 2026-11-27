@@ -139,12 +139,33 @@ y = "abc
     ^
 ```
 
-At runtime, using a name that was never assigned, or calling a function that
-was never defined, throws `CannotResolve`:
+Runtime errors give the position of the instruction that failed in the same
+way, inside function bodies and blocks too. Using a name that was never
+assigned, or calling a function that was never defined, throws
+`CannotResolve`:
 
 ```
-CannotResolve: label=undefinedvar
+1:7: CannotResolve: label=undefinedvar
+
+print(undefinedvar)
+      ^
 ```
+
+An index outside `0 .. size - 1`, on a list or a string, is a runtime error
+at the `[` for reads and writes alike, as is a missing map key, a non-integer
+list index, or indexing a value that is not a list, map or string:
+
+```
+2:9: Index out of range: index=5, size=2
+
+print(xs[5])
+        ^
+```
+
+Negative indexes do not count from the end.
+
+Code inside a `pi { }` block has no recorded position, so its runtime errors
+give the message alone.
 
 Text is translated as statements (`Structure::Statement` or
 `Structure::Program`), so every line runs. Translating with
