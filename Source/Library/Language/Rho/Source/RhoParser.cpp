@@ -90,6 +90,10 @@ bool RhoParser::Run(Structure st) {
             break;
     }
 
+    // Keep the first error: a statement can fail part way and leave nodes
+    // on the stack, and the check below would replace the real message.
+    if (failed) return false;
+
     ConsumeNewLines();
     if (!stack_.empty())
         return Fail("[Internal] Error: Stack not empty after parsing");
@@ -654,7 +658,21 @@ bool RhoParser::Factor() {
         Expect(TokenType::CloseSquareBracket);
         Push(list);
 
-        return true;
+        // A literal takes methods, `[1, 2].at(0)`, but not an index straight
+        // after it: `[1, 2][0]` reads as two lists.
+        if (Try(TokenType::OpenSquareBracket))
+            return CreateError("A list literal cannot be indexed with [ ]; use .at(i)");
+        while (!failed && Try(TokenType::Dot)) {
+            ParseGetMember();
+            while (!failed && (Try(TokenType::OpenParan) || Try(TokenType::OpenSquareBracket))) {
+                if (Try(TokenType::OpenParan))
+                    ParseMethodCall();
+                else
+                    ParseIndexOp();
+            }
+        }
+
+        return !failed;
     }
 
     if (Try(TokenType::OpenBrace)) {

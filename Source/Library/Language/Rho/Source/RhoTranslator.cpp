@@ -1033,7 +1033,7 @@ void RhoTranslator::TranslateCall(AstNodePtr node) {
     }
 
     // Built-in member calls on containers.
-    // Handles: obj.size(), obj.keys(), obj.push(x), obj.slice(a, b)
+    // Handles: obj.size(), obj.keys(), obj.push(x), obj.at(i), obj.slice(a, b)
     if (funcNode->GetType() == AstNodeEnum::GetMember &&
         funcNode->GetChildren().size() >= 2) {
         auto objectNode = funcNode->GetChild(0);
@@ -1063,6 +1063,15 @@ void RhoTranslator::TranslateCall(AstNodePtr node) {
                 // xs.push(v) in Rho is a statement, so drop it rather than
                 // leak one list per push.
                 AppendDirectOperation(Operation::Drop);
+                return;
+            }
+
+            // xs.at(i): the same as xs[i], reported at the `at`.
+            if (memberName == "at" && callArgs.size() == 1) {
+                TranslateNode(objectNode);
+                TranslateNode(callArgs[0]);
+                const auto at = At(memberNode->GetToken());
+                AppendDirectOperation(Operation::Index);
                 return;
             }
 
