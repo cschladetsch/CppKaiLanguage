@@ -70,6 +70,12 @@ bool RhoParser::Run(Structure st) {
         case Structure::Expression:
             if (!Expression()) return CreateError("Expression expected");
             root_->Add(Pop());
+            // One expression is the whole input: anything after it would be
+            // silently dropped, so it is an error.
+            while (Try(TokenType::Whitespace) || Try(TokenType::NewLine) || Try(TokenType::Semi))
+                Consume();
+            if (Has() && !Try(TokenType::None))
+                return CreateError("Unexpected input after expression");
             break;
 
         case Structure::Function:
