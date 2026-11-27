@@ -741,6 +741,8 @@ void RhoTranslator::TranslatePiBlock(AstNodePtr node) {
 
     for (const auto& tokenNode : tokenList->GetChildren()) {
         const auto& rhoTok = tokenNode->GetToken();
+        // Code for each Pi token is recorded at that token in the Rho source.
+        const auto at = At(rhoTok);
         auto tokenType = rhoTok.type;
 
         // Skip layout tokens from the Rho lexer.

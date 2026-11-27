@@ -189,8 +189,15 @@ print(xs[5])
 
 Negative indexes do not count from the end.
 
-Code inside a `pi { }` block has no recorded position, so its runtime errors
-give the message alone.
+Code inside a `pi { }` block is recorded at its Pi tokens, so a runtime error
+there points into the Rho line:
+
+```
+2:21: Assertion failed
+
+y = pi { 1 1 + 3 == assert }
+                    ^
+```
 
 Text is translated as statements (`Structure::Statement` or
 `Structure::Program`), so every line runs. Translating with
