@@ -73,7 +73,7 @@ bool RhoLexer::NextToken() {
 #ifdef ENABLE_SHELL_SYNTAX
             return LexShellCommand();
 #else
-            Fail(
+            LexError(
                 "Shell syntax (backtick operations) is disabled for security. "
                 "Enable with -DENABLE_SHELL_SYNTAX=ON");
             return false;
@@ -157,7 +157,7 @@ bool RhoLexer::NextToken() {
                     Next();
                     return Add(Enum::Resume, 3);
                 }
-                return Fail("Two dots doesn't work");
+                return LexError("Two dots doesn't work");
             }
             return Add(Enum::Dot);
 

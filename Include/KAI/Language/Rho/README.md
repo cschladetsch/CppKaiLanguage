@@ -122,6 +122,36 @@ fun add(a, b)
 result = add(5, 3)  // 8
 ```
 
+A function is bound when its `fun` statement runs, so define it before the
+first call. (Sigma hoists its top-level functions when it writes Rho, so in
+Sigma the order does not matter.)
+
+### Errors
+
+Lexer and parser errors give a 1-based `line:column`, the source line and a
+caret:
+
+```
+2:5: Unterminated string literal
+
+x = 1
+y = "abc
+    ^
+```
+
+At runtime, using a name that was never assigned, or calling a function that
+was never defined, throws `CannotResolve`:
+
+```
+CannotResolve: label=undefinedvar
+```
+
+Text is translated as statements (`Structure::Statement` or
+`Structure::Program`), so every line runs. Translating with
+`Structure::Expression` accepts exactly one expression: anything after it
+other than newlines and semicolons is an `Unexpected input after expression`
+error.
+
 ## Documentation and Examples
 
 ### Comprehensive Tutorial

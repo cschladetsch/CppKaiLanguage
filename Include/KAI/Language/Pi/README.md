@@ -216,6 +216,11 @@ Pi operations work seamlessly across network boundaries in distributed KAI syste
 - `assert`: Validate conditions during execution
 - `die`: Trigger controlled program termination
 - Stack trace and debugging support
+- An unquoted name that resolves to nothing throws `CannotResolve`
+  (`undefinedvar print` fails with `CannotResolve: path=undefinedvar`); quote
+  it (`'undefinedvar`) to push the name itself
+- Lexer and parser errors give a 1-based `line:column`, the source line and a
+  caret, e.g. `1:1: Unterminated string literal`
 
 ## Performance Characteristics
 

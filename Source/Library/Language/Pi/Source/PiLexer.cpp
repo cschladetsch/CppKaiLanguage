@@ -127,7 +127,7 @@ bool PiLexer::NextToken() {
 #ifdef ENABLE_SHELL_SYNTAX
             return LexShellCommand();
 #else
-            Fail(
+            LexError(
                 "Shell syntax (backtick operations) is disabled for security. "
                 "Enable with -DENABLE_SHELL_SYNTAX=ON");
             return false;
@@ -208,7 +208,7 @@ bool PiLexer::NextToken() {
                     Next();  // Move past third dot
                     return Add(Enum::Resume, Slice(start, offset_ + 1));
                 }
-                return Fail("Two dots doesn't work");
+                return LexError("Two dots doesn't work");
             }
             return Add(Enum::Self);
 
